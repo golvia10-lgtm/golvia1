@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Canlı Maç | Sohbet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{margin:0;background:#0b0b0b;color:#fff;font-family:Arial}
+header{position:sticky;top:0;background:#000;padding:10px;z-index:99}
+.logo{color:#e10600;font-weight:bold;font-size:20px}
+.count{float:right;color:#0f0}
+.container{display:grid;grid-template-columns:2fr 1fr;gap:10px;padding:10px}
+.card{background:#111;border-radius:8px;padding:10px}
+.video{position:relative;padding-bottom:56.25%;height:0}
+.video iframe{position:absolute;width:100%;height:100%;border-radius:8px}
+.chat{display:flex;flex-direction:column;height:500px}
+.msgs{flex:1;overflow:auto;background:#0f0f0f;padding:6px;border-radius:6px}
+.msg{font-size:14px;margin-bottom:4px}
+.nick{color:#4da3ff;font-weight:bold}
+.input{display:flex;gap:6px;margin-top:6px}
+input{flex:1;padding:6px;border:none;border-radius:4px}
+button{background:#e10600;color:#fff;border:none;border-radius:4px;padding:6px 10px;cursor:pointer}
+.emojis span{cursor:pointer;font-size:18px;margin-right:4px}
+</style>
+</head>
+
+<body>
+
+<header>
+  <span class="logo">LOGON</span>
+  <span class="count">👤 Online: <span id="online">0</span></span>
+</header>
+
+<div class="container">
+  <!-- YAYIN -->
+  <div class="card">
+    <h3>🔴 Canlı Yayın</h3>
+    <div class="video">
+      <iframe src="VIDEO_EMBED_URL" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- SOHBET -->
+  <div class="card chat">
+    <h3>💬 Canlı Sohbet</h3>
+    <div class="msgs" id="msgs"></div>
+
+    <div class="emojis">
+      <span onclick="emoji('⚽')">⚽</span>
+      <span onclick="emoji('🔥')">🔥</span>
+      <span onclick="emoji('👏')">👏</span>
+      <span onclick="emoji('😱')">😱</span>
+    </div>
+
+    <div class="input">
+      <input id="text" placeholder="Mesaj yaz...">
+      <button onclick="send()">Gönder</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+// 🔴 BURAYA KENDİ firebaseConfig'İNİ YAPIŞTIR
+var firebaseConfig = {
+  apiKey: "XXX",
+  authDomain: "XXX",
+  databaseURL: "XXX",
+  projectId: "XXX",
+  storageBucket: "XXX",
+  messagingSenderId: "XXX",
+  appId: "XXX"
+};
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.database();
+const chatRef = db.ref("chat");
+const usersRef = db.ref("online");
+
+let nick = localStorage.getItem("nick");
+if(!nick){
+  nick = prompt("Nick gir:");
+  localStorage.setItem("nick", nick);
+}
+
+const userId = Date.now();
+usersRef.child(userId).set(true);
+usersRef.child(userId).onDisconnect().remove();
+
+// Online sayısı
+usersRef.on("value", s=>{
+  document.getElementById("online").innerText = s.numChildren();
+});
+
+// Mesaj gönder
+function send(){
+  const t = document.getElementById("text");
+  if(!t.value) return;
+  chatRef.push({nick:nick,msg:t.value});
+  t.value="";
+}
+
+// Mesaj al
+chatRef.limitToLast(100).on("child_added", s=>{
+  const d=s.val();
+  const div=document.createElement("div");
+  div.className="msg";
+  div.innerHTML=`<span class="nick">${d.nick}:</span> ${d.msg}`;
+  document.getElementById("msgs").appendChild(div);
+});
+
+// Emoji
+function emoji(e){
+  document.getElementById("text").value+=e;
+}
+</script>
+
+</body>
+</html>
